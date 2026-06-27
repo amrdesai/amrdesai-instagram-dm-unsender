@@ -1,0 +1,10 @@
+session.json
+.env
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env.local
+gh.zip
+gh_cli/

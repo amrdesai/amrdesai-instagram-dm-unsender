@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instagram DM Unsender</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a22;
+      --border: #2e2e3a;
+      --text: #e8e8ed;
+      --muted: #9494a8;
+      --accent: #e1306c;
+      --accent-hover: #c13584;
+      --success: #4ade80;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 2rem 1rem;
+      line-height: 1.5;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin: 0 0 0.25rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
+    .warn {
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-size: 0.85rem;
+      color: var(--warn);
+      margin-bottom: 1.5rem;
+    }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    section h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 1rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 0.35rem;
+      color: var(--muted);
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="date"],
+    textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 0.85rem;
+    }
+    textarea {
+      min-height: 72px;
+      resize: vertical;
+      font-family: inherit;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+    .checkbox-row input { width: auto; margin: 0; }
+    .checkbox-row label { margin: 0; color: var(--text); }
+    .status-bar {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .status-bar span { color: var(--muted); }
+    .status-bar strong { color: var(--text); }
+    .status-running strong { color: var(--warn); }
+    .status-completed strong { color: var(--success); }
+    .status-error strong { color: var(--danger); }
+    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    button {
+      padding: 0.6rem 1.1rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: var(--border); color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: #3a3a4a; }
+    .btn-danger { background: rgba(248, 113, 113, 0.2); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.4); }
+    #log {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      height: 280px;
+      overflow-y: auto;
+      font-family: "Consolas", "Monaco", monospace;
+      font-size: 0.78rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .hidden { display: none; }
+    #login-message, #job-message {
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+      min-height: 1.2rem;
+    }
+    .msg-ok { color: var(--success); }
+    .msg-err { color: var(--danger); }
+    .help {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: -0.5rem 0 0.85rem;
+    }
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+    .radio-group label {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      color: var(--text);
+      margin: 0;
+      cursor: pointer;
+    }
+    .radio-group input { width: auto; margin-top: 0.2rem; }
+    .mode-fields.hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Instagram DM Unsender</h1>
+    <p class="subtitle">Unsend your messages newest-first, with random delays. Local only.</p>
+
+    <div class="warn">
+      Uses unofficial Instagram API. Risk of rate limits or account restrictions.
+      Start with Preview and Dry run. Never share session.json.
+    </div>
+
+    <div class="status-bar" id="status-bar">
+      <span>Login: <strong id="login-status">checking...</strong></span>
+      <span>Job: <strong id="job-status">idle</strong></span>
+    </div>
+
+    <section>
+      <h2>Login</h2>
+      <label for="username">Instagram username</label>
+      <input type="text" id="username" autocomplete="username" placeholder="your_username">
+
+      <label for="password">Password</label>
+      <input type="password" id="password" autocomplete="current-password" placeholder="••••••••">
+
+      <div id="twofa-section" class="hidden">
+        <label for="verification_code">Two-factor code</label>
+        <input type="text" id="verification_code" autocomplete="one-time-code" placeholder="123456">
+      </div>
+
+      <button class="btn-primary" id="btn-login">Login / refresh session</button>
+      <div id="login-message"></div>
+    </section>
+
+    <section>
+      <h2>Unsend settings</h2>
+
+      <label for="target_username">Target username</label>
+      <input type="text" id="target_username" placeholder="other_person">
+
+      <label>Boundary mode</label>
+      <div class="radio-group">
+        <label>
+          <input type="radio" name="boundary_mode" value="stop_at_marker" checked>
+          <span><strong>Stop at marker</strong> — unsend your newer messages until a stop text is hit; keep that message and everything older.</span>
+        </label>
+        <label>
+          <input type="radio" name="boundary_mode" value="delete_below_anchor">
+          <span><strong>Delete below anchor</strong> — keep newer chat and the anchor message; unsend your messages older than the anchor.</span>
+        </label>
+      </div>
+
+      <div id="stop-at-marker-fields" class="mode-fields">
+        <label for="stop_texts">Stop texts (one per line, exact match)</label>
+        <textarea id="stop_texts" placeholder="Hello, how are you!">Hello, how are you!</textarea>
+        <p class="help">Job halts when any of these texts is reached. That message and older ones are kept.</p>
+      </div>
+
+      <div id="delete-below-fields" class="mode-fields hidden">
+        <label for="anchor_text">Anchor text (exact match)</label>
+        <input type="text" id="anchor_text" placeholder="Hello, how are you!">
+        <p class="help">Newer messages are skipped until this anchor is found. Your messages older than it are unsent.</p>
+      </div>
+
+      <label for="skip_texts">Skip texts (one per line, optional)</label>
+      <textarea id="skip_texts" placeholder="Don't delete this&#10;Important note"></textarea>
+      <p class="help">Never unsend these messages; job continues scanning older messages.</p>
+
+      <label for="stop_before_date">Stop before date (optional)</label>
+      <input type="date" id="stop_before_date">
+      <p class="help">Halt when reaching messages older than this date.</p>
+
+      <div class="row">
+        <div>
+          <label for="min_delay">Min delay (seconds)</label>
+          <input type="number" id="min_delay" value="12" min="0" step="1">
+        </div>
+        <div>
+          <label for="max_delay">Max delay (seconds)</label>
+          <input type="number" id="max_delay" value="35" min="0" step="1">
+        </div>
+      </div>
+
+      <label for="max_unsends">Max unsends per run</label>
+      <input type="number" id="max_unsends" value="50" min="1" step="1">
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="dry_run">
+        <label for="dry_run">Dry run (log only, no API unsend)</label>
+      </div>
+
+      <div class="actions">
+        <button class="btn-secondary" id="btn-preview">Preview</button>
+        <button class="btn-primary" id="btn-start">Start</button>
+        <button class="btn-danger" id="btn-stop" disabled>Stop</button>
+      </div>
+      <div id="job-message"></div>
+    </section>
+
+    <section>
+      <h2>Log</h2>
+      <div id="log"></div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let eventSource = null;
+
+    function boundaryMode() {
+      const selected = document.querySelector('input[name="boundary_mode"]:checked');
+      return selected ? selected.value : "stop_at_marker";
+    }
+
+    function updateModeFields() {
+      const mode = boundaryMode();
+      $("stop-at-marker-fields").classList.toggle("hidden", mode !== "stop_at_marker");
+      $("delete-below-fields").classList.toggle("hidden", mode !== "delete_below_anchor");
+    }
+
+    document.querySelectorAll('input[name="boundary_mode"]').forEach((el) => {
+      el.addEventListener("change", updateModeFields);
+    });
+
+    function payload() {
+      return {
+        target_username: $("target_username").value.trim(),
+        boundary_mode: boundaryMode(),
+        stop_texts: $("stop_texts").value,
+        skip_texts: $("skip_texts").value,
+        anchor_text: $("anchor_text").value.trim(),
+        stop_before_date: $("stop_before_date").value,
+        min_delay: parseFloat($("min_delay").value),
+        max_delay: parseFloat($("max_delay").value),
+        max_unsends: parseInt($("max_unsends").value, 10),
+        dry_run: $("dry_run").checked,
+      };
+    }
+
+    function appendLog(line) {
+      const log = $("log");
+      log.textContent += line + "\n";
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function setJobMessage(text, ok) {
+      const el = $("job-message");
+      el.textContent = text;
+      el.className = ok ? "msg-ok" : "msg-err";
+    }
+
+    function setLoginMessage(text, ok) {
+      const el = $("login-message");
+      el.textContent = text;
+      el.className = ok ? "msg-ok" : "msg-err";
+    }
+
+    function updateStatusBar(data) {
+      $("login-status").textContent = data.logged_in
+        ? `@${data.username}`
+        : "not logged in";
+
+      const jobEl = $("job-status");
+      jobEl.textContent = data.status || "idle";
+      const bar = $("status-bar");
+      bar.classList.remove("status-running", "status-completed", "status-error");
+      if (data.status === "running") bar.classList.add("status-running");
+      if (data.status === "completed") bar.classList.add("status-completed");
+      if (data.status === "error") bar.classList.add("status-error");
+
+      const running = data.status === "running";
+      $("btn-preview").disabled = running;
+      $("btn-start").disabled = running;
+      $("btn-stop").disabled = !running;
+    }
+
+    async function refreshStatus() {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      updateStatusBar(data);
+      if (data.logged_in && data.username) {
+        $("username").value = data.username;
+      }
+    }
+
+    function connectProgress() {
+      if (eventSource) eventSource.close();
+      eventSource = new EventSource("/api/progress");
+
+      eventSource.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.line) appendLog(data.line);
+        if (data.done) {
+          eventSource.close();
+          eventSource = null;
+          refreshStatus();
+          if (data.result) {
+            const r = data.result;
+            let msg = `Done — to unsend: ${r.preview_count}, actually unsent: ${r.unsent_count}`;
+            if (r.stopped_at_marker) msg += ", hit stop marker";
+            if (r.stopped_at_date) msg += ", hit stop date";
+            if (r.anchor_reached) msg += ", anchor reached";
+            setJobMessage(msg, data.status !== "error");
+          }
+          if (data.error) setJobMessage(data.error, false);
+        }
+      };
+
+      eventSource.onerror = () => {
+        eventSource.close();
+        eventSource = null;
+        refreshStatus();
+      };
+    }
+
+    $("btn-login").addEventListener("click", async () => {
+      setLoginMessage("");
+      const body = {
+        username: $("username").value.trim(),
+        password: $("password").value,
+      };
+      const code = $("verification_code").value.trim();
+      if (code) body.verification_code = code;
+
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setLoginMessage(data.message, true);
+        $("twofa-section").classList.add("hidden");
+        $("password").value = "";
+        refreshStatus();
+      } else {
+        setLoginMessage(data.error, false);
+        if (data.needs_2fa) $("twofa-section").classList.remove("hidden");
+      }
+    });
+
+    async function startJob(preview) {
+      setJobMessage("");
+      $("log").textContent = "";
+      const res = await fetch(preview ? "/api/preview" : "/api/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload()),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        setJobMessage(data.error, false);
+        return;
+      }
+      setJobMessage(data.message, true);
+      updateStatusBar({ status: "running", logged_in: true });
+      $("btn-preview").disabled = true;
+      $("btn-start").disabled = true;
+      $("btn-stop").disabled = false;
+      connectProgress();
+    }
+
+    $("btn-preview").addEventListener("click", () => startJob(true));
+    $("btn-start").addEventListener("click", () => startJob(false));
+
+    $("btn-stop").addEventListener("click", async () => {
+      await fetch("/api/stop", { method: "POST" });
+      setJobMessage("Stop requested...", true);
+    });
+
+    refreshStatus();
+    updateModeFields();
+  </script>
+</body>
+</html>
